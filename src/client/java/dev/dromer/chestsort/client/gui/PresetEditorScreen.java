@@ -479,8 +479,7 @@ public final class PresetEditorScreen extends Screen {
 
         Minecraft mc = Minecraft.getInstance();
 
-        // Extract the numerical keyCode from the event object
-        if (event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+        if (event.isEscape()) {
             if (this.tagBrowserMode) {
                 this.tagBrowserMode = false;
                 this.tagBrowserTagId = "";
@@ -536,11 +535,10 @@ public final class PresetEditorScreen extends Screen {
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         // Extract properties from the event wrapper
-        int button = event.button();
         double mouseX = event.x();
         double mouseY = event.y();
 
-        if (button != 0) return super.mouseClicked(event, doubleClick);
+        if (!event.isLeftMouse()) return super.mouseClicked(event, doubleClick);
 
         int panelW = chestsort$panelW();
         int leftX = chestsort$leftX(panelW);
@@ -911,7 +909,7 @@ public final class PresetEditorScreen extends Screen {
 
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
         // Avoid Screen.renderBackground(), which applies the GUI blur effect.
         // In newer Minecraft versions, blur can only be applied once per frame.
         context.fill(0, 0, this.width, this.height, 0xAA000000);
@@ -1074,7 +1072,7 @@ public final class PresetEditorScreen extends Screen {
             }
         }
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
     }
 
     private static Identifier parseTagIdentifier(String tagId) {

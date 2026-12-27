@@ -42,51 +42,116 @@ public final class ClientOnlyOrganizer {
 
         containerSlots.sort(Comparator.comparingInt((Slot s) -> s.y).thenComparingInt(s -> s.x));
 
-        List<ClientClickQueue.ClickAction> actions = new ArrayList<>();
+        int n = containerSlots.size();
+        ItemStack[] sim = new ItemStack[n];
+        for (int i = 0; i < n; i++) {
+            ItemStack item = containerSlots.get(i).getItem();
+            sim[i] = item.isEmpty() ? ItemStack.EMPTY : item.copy();
+        }
 
-        // Pass 1: merge identical stacks into earlier slots.
-        for (int targetIndex = 0; targetIndex < containerSlots.size(); targetIndex++) {
-            Slot targetSlot = containerSlots.get(targetIndex);
-            ItemStack targetStack = targetSlot.getItem();
+        List<ClientClickQueue.ClickAction> actions = new ArrayList<>();
+        int moveCount = 0;
+
+        // Pass 1: merge identical partial stacks into earlier slots, updating simulated state.
+        for (int targetIndex = 0; targetIndex < n; targetIndex++) {
+            ItemStack targetStack = sim[targetIndex];
             if (targetStack.isEmpty()) continue;
 
-            int targetMax = targetStack.getMaxStackSize();
+            Slot targetSlot = containerSlots.get(targetIndex);
+            int targetMax = Math.min(targetSlot.getMaxStackSize(targetStack), targetStack.getMaxStackSize());
             if (targetStack.getCount() >= targetMax) continue;
 
-            for (int sourceIndex = targetIndex + 1; sourceIndex < containerSlots.size(); sourceIndex++) {
-                Slot sourceSlot = containerSlots.get(sourceIndex);
-                ItemStack sourceStack = sourceSlot.getItem();
+            for (int sourceIndex = targetIndex + 1; sourceIndex < n; sourceIndex++) {
+                ItemStack sourceStack = sim[sourceIndex];
                 if (sourceStack.isEmpty()) continue;
-
                 if (!ItemStack.isSameItemSameComponents(targetStack, sourceStack)) continue;
+
+                int space = targetMax - targetStack.getCount();
+                if (space <= 0) break;
+
+                int sourceCount = sourceStack.getCount();
+                int move = Math.min(space, sourceCount);
+                Slot sourceSlot = containerSlots.get(sourceIndex);
 
                 actions.add(new ClientClickQueue.ClickAction(sourceSlot.index, 0, ContainerInput.PICKUP));
                 actions.add(new ClientClickQueue.ClickAction(targetSlot.index, 0, ContainerInput.PICKUP));
-                actions.add(new ClientClickQueue.ClickAction(sourceSlot.index, 0, ContainerInput.PICKUP));
+                if (sourceCount > space) {
+                    actions.add(new ClientClickQueue.ClickAction(sourceSlot.index, 0, ContainerInput.PICKUP));
+                }
+                moveCount++;
 
-                // We can't perfectly predict post-click counts client-side with latency, so just plan merges opportunistically.
+                targetStack.grow(move);
+                if (sourceCount == move) {
+                    sim[sourceIndex] = ItemStack.EMPTY;
+                } else {
+                    sourceStack.shrink(move);
+                }
+
+                if (targetStack.getCount() >= targetMax) break;
             }
         }
 
-        // Pass 2: fill earlier empty slots (compact) by moving later stacks forward.
-        for (int targetIndex = 0; targetIndex < containerSlots.size(); targetIndex++) {
-            Slot targetSlot = containerSlots.get(targetIndex);
-            if (!targetSlot.getItem().isEmpty()) continue;
+        // Build desired layout: group matching items together in first-seen order (full stacks first),
+        // packed contiguously from the start of the container.
+        List<List<ItemStack>> groups = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            ItemStack stack = sim[i];
+            if (stack.isEmpty()) continue;
+
+            List<ItemStack> matchedGroup = null;
+            for (List<ItemStack> group : groups) {
+                if (ItemStack.isSameItemSameComponents(group.get(0), stack)) {
+                    matchedGroup = group;
+                    break;
+                }
+            }
+            if (matchedGroup == null) {
+                matchedGroup = new ArrayList<>();
+                groups.add(matchedGroup);
+            }
+            matchedGroup.add(stack.copy());
+        }
+
+        List<ItemStack> desired = new ArrayList<>(n);
+        for (List<ItemStack> group : groups) {
+            group.sort(Comparator.comparingInt(ItemStack::getCount).reversed());
+            desired.addAll(group);
+        }
+
+        // Pass 2: move/swap stacks in `sim` to match `desired` contiguously from index 0.
+        for (int targetIndex = 0; targetIndex < desired.size(); targetIndex++) {
+            ItemStack want = desired.get(targetIndex);
+            ItemStack current = sim[targetIndex];
+            if (!current.isEmpty()
+                    && current.getCount() == want.getCount()
+                    && ItemStack.isSameItemSameComponents(current, want)) {
+                continue;
+            }
 
             int sourceIndex = -1;
-            for (int i = targetIndex + 1; i < containerSlots.size(); i++) {
-                if (!containerSlots.get(i).getItem().isEmpty()) {
+            for (int i = targetIndex + 1; i < n; i++) {
+                ItemStack candidate = sim[i];
+                if (!candidate.isEmpty()
+                        && candidate.getCount() == want.getCount()
+                        && ItemStack.isSameItemSameComponents(candidate, want)) {
                     sourceIndex = i;
                     break;
                 }
             }
-            if (sourceIndex == -1) break;
+            if (sourceIndex == -1) continue;
 
             Slot sourceSlot = containerSlots.get(sourceIndex);
+            Slot targetSlot = containerSlots.get(targetIndex);
 
             actions.add(new ClientClickQueue.ClickAction(sourceSlot.index, 0, ContainerInput.PICKUP));
             actions.add(new ClientClickQueue.ClickAction(targetSlot.index, 0, ContainerInput.PICKUP));
-            actions.add(new ClientClickQueue.ClickAction(sourceSlot.index, 0, ContainerInput.PICKUP));
+            if (!current.isEmpty()) {
+                actions.add(new ClientClickQueue.ClickAction(sourceSlot.index, 0, ContainerInput.PICKUP));
+            }
+            moveCount++;
+
+            sim[targetIndex] = sim[sourceIndex];
+            sim[sourceIndex] = current;
         }
 
         if (actions.isEmpty()) {
@@ -94,12 +159,12 @@ public final class ClientOnlyOrganizer {
             return;
         }
 
-        int moveCount = actions.size() / 3;
+        final int totalMoves = moveCount;
         String dimId = ClientContainerContext.dimensionId();
         long posLong = ClientContainerContext.posLong();
 
         ClientClickQueue.start(handler, actions, () -> {
-            ClientSortNotificationState.set(new SortResultPayload(dimId, posLong, SortResultPayload.KIND_ORGANIZE, "", false, 0L, moveCount, List.of()));
+            ClientSortNotificationState.set(new SortResultPayload(dimId, posLong, SortResultPayload.KIND_ORGANIZE, "", false, 0L, totalMoves, List.of()));
 
             if (client.player != null) {
                 client.player.sendSystemMessage(Component.literal("ChestSort: Organize complete."));

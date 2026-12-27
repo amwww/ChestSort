@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
@@ -30,9 +30,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.item.ItemArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -59,27 +61,27 @@ public final class ChestSortCommands {
             .then(Commands.literal("help")
                 .executes(ctx -> help(ctx.getSource())))
             .then(Commands.literal("autosort")
-                .then(Commands.argument("mode", StringArgumentType.word())
-                    .suggests((ctx, builder) -> {
+                .then(Commands.argument("mode", StringArgument.word())
+                    .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> {
                         builder.suggest(ChestSortState.AUTOSORT_NEVER);
                         builder.suggest(ChestSortState.AUTOSORT_SELECTED);
                         builder.suggest(ChestSortState.AUTOSORT_ALWAYS);
                         return builder.buildFuture();
-                    })
-                    .executes(ctx -> autosortMode(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))))
+                    }))
+                    .executes(ctx -> autosortMode(ctx.getSource(), StringArgument.getString(ctx, "mode")))))
             .then(Commands.literal("highlights")
                 .then(Commands.literal("dismiss")
                     .executes(ctx -> highlightsDismiss(ctx.getSource())))
-                .then(Commands.argument("mode", StringArgumentType.word())
-                    .suggests((ctx, builder) -> {
+                .then(Commands.argument("mode", StringArgument.word())
+                    .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> {
                         builder.suggest(ChestSortState.HIGHLIGHTS_ON);
                         builder.suggest(ChestSortState.HIGHLIGHTS_OFF);
                         builder.suggest(ChestSortState.HIGHLIGHTS_UNTIL_OPENED);
                         return builder.buildFuture();
-                    })
-                    .executes(ctx -> highlightsMode(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))))
+                    }))
+                    .executes(ctx -> highlightsMode(ctx.getSource(), StringArgument.getString(ctx, "mode")))))
             .then(Commands.literal("tags")
-                .then(Commands.argument("item", ItemArgument.item(registryAccess))
+                .then(Commands.argument("item", ItemArgument.item())
                     .executes(ctx -> tags(ctx.getSource(), ItemArgument.getItem(ctx, "item").item().value()))))
             .then(Commands.literal("blacklist")
                 .then(Commands.literal("list")
@@ -88,71 +90,71 @@ public final class ChestSortCommands {
                     .executes(ctx -> blacklistClear(ctx.getSource())))
                 .then(Commands.literal("mode")
                     .executes(ctx -> blacklistMode(ctx.getSource(), ""))
-                    .then(Commands.argument("mode", StringArgumentType.word())
-                        .suggests((ctx, builder) -> {
+                    .then(Commands.argument("mode", StringArgument.word())
+                        .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> {
                             builder.suggest("preventSort");
                             builder.suggest("strictPreventSort");
                             builder.suggest("preventEntry");
                             builder.suggest("strictPreventEntry");
                             return builder.buildFuture();
-                        })
-                        .executes(ctx -> blacklistMode(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))))
+                        }))
+                        .executes(ctx -> blacklistMode(ctx.getSource(), StringArgument.getString(ctx, "mode")))))
                 .then(Commands.literal("add")
-                    .then(Commands.argument("item", ItemArgument.item(registryAccess))
+                    .then(Commands.argument("item", ItemArgument.item())
                         .executes(ctx -> blacklistAdd(ctx.getSource(), ItemArgument.getItem(ctx, "item").item().value()))))
                 .then(Commands.literal("addPreset")
-                    .then(Commands.argument("name", StringArgumentType.string())
-                        .suggests((ctx, builder) -> suggestPresetName(ctx.getSource(), builder))
-                        .then(Commands.argument("mode", StringArgumentType.word())
-                            .suggests((ctx, builder) -> {
+                    .then(Commands.argument("name", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(ChestSortCommands::suggestPresetName))
+                        .then(Commands.argument("mode", StringArgument.word())
+                            .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> {
                                 builder.suggest("blacklist");
                                 builder.suggest("whitelist");
                                 builder.suggest("everything");
                                 return builder.buildFuture();
-                            })
+                            }))
                             .executes(ctx -> blacklistAddPreset(
                                 ctx.getSource(),
-                                StringArgumentType.getString(ctx, "name"),
-                                StringArgumentType.getString(ctx, "mode")
+                                StringArgument.getString(ctx, "name"),
+                                StringArgument.getString(ctx, "mode")
                             )))))
                 .then(Commands.literal("remove")
-                    .then(Commands.argument("item", ItemArgument.item(registryAccess))
+                    .then(Commands.argument("item", ItemArgument.item())
                         .executes(ctx -> blacklistRemove(ctx.getSource(), ItemArgument.getItem(ctx, "item").item().value()))))
             )
             .then(Commands.literal("scan")
                 .executes(ctx -> scan(ctx.getSource())))
             .then(Commands.literal("find")
-                .then(Commands.argument("item", ItemArgument.item(registryAccess))
+                .then(Commands.argument("item", ItemArgument.item())
                     .executes(ctx -> find(ctx.getSource(), ItemArgument.getItem(ctx, "item").item().value()))))
             .then(Commands.literal("presets")
                 .then(Commands.literal("list")
                     .executes(ctx -> presetsList(ctx.getSource())))
                 .then(Commands.literal("add")
-                    .then(Commands.argument("name", StringArgumentType.string())
-                        .executes(ctx -> presetsAdd(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                    .then(Commands.argument("name", StringArgument.string())
+                        .executes(ctx -> presetsAdd(ctx.getSource(), StringArgument.getString(ctx, "name")))))
                 .then(Commands.literal("duplicate")
-                    .then(Commands.argument("name", StringArgumentType.string())
-                        .suggests((ctx, builder) -> suggestPresetName(ctx.getSource(), builder))
-                        .executes(ctx -> presetsDuplicate(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                    .then(Commands.argument("name", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(ChestSortCommands::suggestPresetName))
+                        .executes(ctx -> presetsDuplicate(ctx.getSource(), StringArgument.getString(ctx, "name")))))
                 .then(Commands.literal("remove")
-                    .then(Commands.argument("name", StringArgumentType.string())
-                        .suggests((ctx, builder) -> suggestPresetName(ctx.getSource(), builder))
-                        .executes(ctx -> presetsRemove(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                    .then(Commands.argument("name", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(ChestSortCommands::suggestPresetName))
+                        .executes(ctx -> presetsRemove(ctx.getSource(), StringArgument.getString(ctx, "name")))))
                 .then(Commands.literal("rename")
-                    .then(Commands.argument("old", StringArgumentType.string())
-                        .suggests((ctx, builder) -> suggestPresetName(ctx.getSource(), builder))
-                        .then(Commands.argument("new", StringArgumentType.string())
-                            .executes(ctx -> presetsRename(ctx.getSource(), StringArgumentType.getString(ctx, "old"), StringArgumentType.getString(ctx, "new"))))))
+                    .then(Commands.argument("old", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(ChestSortCommands::suggestPresetName))
+                        .then(Commands.argument("new", StringArgument.string())
+                            .executes(ctx -> presetsRename(ctx.getSource(), StringArgument.getString(ctx, "old"), StringArgument.getString(ctx, "new"))))))
                 .then(Commands.literal("edit")
-                    .then(Commands.argument("name", StringArgumentType.string())
-                        .suggests((ctx, builder) -> suggestPresetName(ctx.getSource(), builder))
-                        .executes(ctx -> presetsEdit(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                    .then(Commands.argument("name", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(ChestSortCommands::suggestPresetName))
+                        .executes(ctx -> presetsEdit(ctx.getSource(), StringArgument.getString(ctx, "name")))))
                 .then(Commands.literal("import")
                     .executes(ctx -> presetsOpenUi(ctx.getSource(), OpenPresetUiPayload.MODE_IMPORT, "")))
                 .then(Commands.literal("export")
-                    .then(Commands.argument("name", StringArgumentType.string())
-                        .suggests((ctx, builder) -> suggestPresetName(ctx.getSource(), builder))
-                        .executes(ctx -> presetsOpenUi(ctx.getSource(), OpenPresetUiPayload.MODE_EXPORT, StringArgumentType.getString(ctx, "name")))))
+                    .then(Commands.argument("name", StringArgument.string())
+                        .suggests(SuggestionProviders.serverOnly(ChestSortCommands::suggestPresetName))
+                        .executes(ctx -> presetsOpenUi(ctx.getSource(), OpenPresetUiPayload.MODE_EXPORT, StringArgument.getString(ctx, "name")))))
                 .then(Commands.literal("exportSelect")
                     .executes(ctx -> presetsOpenUi(ctx.getSource(), OpenPresetUiPayload.MODE_EXPORT_SELECT, "")))
                 .then(Commands.literal("exportAll")
@@ -167,19 +169,19 @@ public final class ChestSortCommands {
                     .executes(ctx -> wandDeselect(ctx.getSource())))
                 .then(Commands.literal("copy")
                     .then(Commands.argument("pos", BlockPosArgument.blockPos())
-                        .suggests((ctx, builder) -> suggestLookBlock(ctx.getSource(), builder))
+                        .suggests(SuggestionProviders.serverOnly(ChestSortCommands::suggestLookBlock))
                         .executes(ctx -> wandCopy(ctx.getSource(), BlockPosArgument.getBlockPos(ctx, "pos"))))
                     .executes(ctx -> wandCopy(ctx.getSource(), null)))
                 .then(Commands.literal("paste")
                     .executes(ctx -> wandPaste(ctx.getSource())))
                 .then(Commands.literal("autosort")
-                    .then(Commands.argument("mode", StringArgumentType.word())
-                        .suggests((ctx, builder) -> {
+                    .then(Commands.argument("mode", StringArgument.word())
+                        .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> {
                             builder.suggest("on");
                             builder.suggest("off");
                             return builder.buildFuture();
-                        })
-                        .executes(ctx -> wandAutosort(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))))
+                        }))
+                        .executes(ctx -> wandAutosort(ctx.getSource(), StringArgument.getString(ctx, "mode")))))
                 .then(Commands.literal("clear")
                     .executes(ctx -> wandClear(ctx.getSource())))
                 .then(Commands.literal("merge")
@@ -188,9 +190,8 @@ public final class ChestSortCommands {
         );
     }
 
-    private static CompletableFuture<Suggestions> suggestLookBlock(CommandSourceStack source, SuggestionsBuilder builder) {
-        ServerPlayer player = source.getPlayer();
-        if (player == null) return builder.buildFuture();
+    private static CompletableFuture<Suggestions> suggestLookBlock(MinecraftServer server, CommandContext<? extends SuggestionContext> ctx, SuggestionsBuilder builder) {
+        if (!(ctx.getSource().entity() instanceof ServerPlayer player)) return builder.buildFuture();
 
         HitResult hit = player.pick(6.0, 0.0f, false);
         if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
@@ -200,10 +201,10 @@ public final class ChestSortCommands {
         return builder.buildFuture();
     }
 
-    private static CompletableFuture<Suggestions> suggestPresetName(CommandSourceStack source, SuggestionsBuilder builder) {
-        if (source == null) return builder.buildFuture();
-        ChestSortState state = ChestSortState.get(source.getServer());
-        return SharedSuggestionProvider.suggest(state.getPresets().keySet(), builder);
+    private static CompletableFuture<Suggestions> suggestPresetName(MinecraftServer server, CommandContext<? extends SuggestionContext> ctx, SuggestionsBuilder builder) {
+        if (server == null) return builder.buildFuture();
+        ChestSortState state = ChestSortState.get(server);
+        return SuggestionContext.suggest(state.getPresets().keySet(), builder);
     }
 
     private static net.minecraft.server.level.ServerLevel getWorldByDimId(MinecraftServer server, String dimId) {

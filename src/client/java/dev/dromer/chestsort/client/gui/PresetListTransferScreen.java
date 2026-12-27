@@ -125,7 +125,7 @@ public final class PresetListTransferScreen extends Screen {
         this.addRenderableWidget(this.outputField);
 
         if (this.mode == Mode.IMPORT_LIST) {
-            this.outputField.visible = false;
+            this.outputField.setVisible(false);
         }
 
         // Per-entry fields (import only)
@@ -297,7 +297,7 @@ public final class PresetListTransferScreen extends Screen {
                 if (e == null || e.nameField == null) continue;
                 int rowY = listTop + (i * ROW_H) - this.scrollY;
                 boolean visible = rowY + ROW_H >= listTop && rowY <= listTop + listH;
-                e.nameField.visible = visible;
+                e.nameField.setVisible(visible);
             }
         }
     }
@@ -315,7 +315,7 @@ public final class PresetListTransferScreen extends Screen {
             e.nameField.setX(x + 44);
             e.nameField.setY(rowY + 2);
             e.nameField.setWidth(Math.max(0, boxW - 60 - CONFLICT_LABEL_W));
-            e.nameField.visible = visible;
+            e.nameField.setVisible(visible);
         }
 
         updatePrimaryEnabled();
@@ -338,10 +338,9 @@ public final class PresetListTransferScreen extends Screen {
     @Override
     public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
         // Extract properties from the event wrapper
-        int button = event.button();
         double mouseX = event.x();
         double mouseY = event.y();
-        if (button != 0) return super.mouseClicked(event, doubleClick);
+        if (!event.isLeftMouse()) return super.mouseClicked(event, doubleClick);
 
         int boxW = Math.min(420, Math.max(260, this.width - 40));
         int x = (this.width - boxW) / 2;
@@ -384,7 +383,7 @@ public final class PresetListTransferScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
         context.fill(0, 0, this.width, this.height, 0xAA000000);
 
         int boxW = Math.min(420, Math.max(260, this.width - 40));
@@ -486,6 +485,6 @@ public final class PresetListTransferScreen extends Screen {
 
         updateEntryWidgetPositions(x, listTop, boxW, listH);
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
     }
 }

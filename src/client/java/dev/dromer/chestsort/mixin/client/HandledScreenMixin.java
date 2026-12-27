@@ -47,7 +47,11 @@ import net.minecraft.resources.Identifier;
 
 
 @Mixin(AbstractContainerScreen.class)
-public abstract class HandledScreenMixin {
+public abstract class HandledScreenMixin extends net.minecraft.client.gui.screens.Screen {
+
+    protected HandledScreenMixin(Component title) {
+        super(title);
+    }
 
     @Unique
     private static final int CHESTSORT_PANEL_GAP = 6;
@@ -1222,19 +1226,19 @@ public abstract class HandledScreenMixin {
         boolean isTarget = chestsort$isTargetContainer();
         boolean hasRightPanel = chestsort$rightPanelW >= 20;
         boolean showMainButtons = isTarget && !chestsort$filterMode && !chestsort$importPopupOpen && !chestsort$exportPopupOpen && !chestsort$presetImportPopupOpen && !chestsort$presetExportPopupOpen;
-        if (chestsort$filterButton != null) chestsort$filterButton.visible = showMainButtons;
-        if (chestsort$importOpenButton != null) chestsort$importOpenButton.visible = showMainButtons;
-        if (chestsort$exportOpenButton != null) chestsort$exportOpenButton.visible = showMainButtons;
-        if (chestsort$sortButton != null) chestsort$sortButton.visible = showMainButtons && ClientContainerContext.hasFilter();
-        if (chestsort$organizeButton != null) chestsort$organizeButton.visible = showMainButtons;
+        if (chestsort$filterButton != null) chestsort$filterButton.setVisible(showMainButtons);
+        if (chestsort$importOpenButton != null) chestsort$importOpenButton.setVisible(showMainButtons);
+        if (chestsort$exportOpenButton != null) chestsort$exportOpenButton.setVisible(showMainButtons);
+        if (chestsort$sortButton != null) chestsort$sortButton.setVisible(showMainButtons && ClientContainerContext.hasFilter());
+        if (chestsort$organizeButton != null) chestsort$organizeButton.setVisible(showMainButtons);
         if (chestsort$autosortButton != null) {
-            chestsort$autosortButton.visible = showMainButtons;
+            chestsort$autosortButton.setVisible(showMainButtons);
             boolean on = ClientAutosortState.isEnabled(ClientContainerContext.dimensionId(), ClientContainerContext.posLong());
             chestsort$autosortButton.setMessage(Component.literal("Autosort: " + (on ? "ON" : "OFF")));
         }
 
         if (chestsort$lockSlotButton != null) {
-            chestsort$lockSlotButton.visible = showMainButtons;
+            chestsort$lockSlotButton.setVisible(showMainButtons);
             chestsort$lockSlotButton.active = showMainButtons;
             chestsort$lockSlotButton.setMessage(Component.literal("Lock Slots: " + (chestsort$lockSlotsMode ? "ON" : "OFF")));
         }
@@ -1243,7 +1247,7 @@ public abstract class HandledScreenMixin {
             boolean showUndo = isTarget
                 && ClientSortNotificationState.isActiveForCurrentContainer()
                 && ClientSortNotificationState.undoId() != 0L;
-            chestsort$undoButton.visible = showUndo;
+            chestsort$undoButton.setVisible(showUndo);
 
             if (showUndo) {
                 var client = Minecraft.getInstance();
@@ -1258,56 +1262,56 @@ public abstract class HandledScreenMixin {
         }
 
         if (chestsort$searchField != null) {
-            chestsort$searchField.visible = isTarget && chestsort$filterMode && hasRightPanel;
+            chestsort$searchField.setVisible(isTarget && chestsort$filterMode && hasRightPanel);
             chestsort$searchField.setEditable(isTarget && chestsort$filterMode && hasRightPanel);
         }
 
         boolean hasLeftPanel = chestsort$leftPanelW >= 20;
         boolean showTabs = isTarget && chestsort$filterMode && hasLeftPanel;
         if (chestsort$whitelistTabButton != null) {
-            chestsort$whitelistTabButton.visible = showTabs;
+            chestsort$whitelistTabButton.setVisible(showTabs);
             chestsort$whitelistTabButton.active = showTabs && (chestsort$filterTab != CHESTSORT_TAB_WHITELIST);
         }
         if (chestsort$blacklistTabButton != null) {
-            chestsort$blacklistTabButton.visible = showTabs;
+            chestsort$blacklistTabButton.setVisible(showTabs);
             chestsort$blacklistTabButton.active = showTabs && (chestsort$filterTab != CHESTSORT_TAB_BLACKLIST);
         }
 
         boolean showEditPreset = isTarget && chestsort$filterMode && hasRightPanel && chestsort$editingPresetName != null && !chestsort$editingPresetName.isEmpty();
         if (chestsort$editPresetButton != null) {
-            chestsort$editPresetButton.visible = showEditPreset;
+            chestsort$editPresetButton.setVisible(showEditPreset);
             chestsort$editPresetButton.setMessage(Component.literal("Edit preset: " + (chestsort$editPresetMode ? "ON" : "OFF")));
         }
 
         boolean showImportPopup = isTarget && chestsort$importPopupOpen && !chestsort$filterMode && hasRightPanel;
         if (chestsort$importField != null) {
-            chestsort$importField.visible = showImportPopup;
+            chestsort$importField.setVisible(showImportPopup);
             chestsort$importField.setEditable(showImportPopup);
         }
-        if (chestsort$importConfirmButton != null) chestsort$importConfirmButton.visible = showImportPopup;
-        if (chestsort$importCancelButton != null) chestsort$importCancelButton.visible = showImportPopup;
+        if (chestsort$importConfirmButton != null) chestsort$importConfirmButton.setVisible(showImportPopup);
+        if (chestsort$importCancelButton != null) chestsort$importCancelButton.setVisible(showImportPopup);
 
         boolean showExportPopup = isTarget && chestsort$exportPopupOpen && !chestsort$filterMode && hasRightPanel;
         if (chestsort$exportField != null) {
-            chestsort$exportField.visible = showExportPopup;
+            chestsort$exportField.setVisible(showExportPopup);
             chestsort$exportField.setEditable(false);
         }
-        if (chestsort$exportCloseButton != null) chestsort$exportCloseButton.visible = showExportPopup;
+        if (chestsort$exportCloseButton != null) chestsort$exportCloseButton.setVisible(showExportPopup);
 
         boolean showPresetImportPopup = isTarget && chestsort$presetImportPopupOpen && !chestsort$filterMode && hasRightPanel;
         if (chestsort$presetImportField != null) {
-            chestsort$presetImportField.visible = showPresetImportPopup;
+            chestsort$presetImportField.setVisible(showPresetImportPopup);
             chestsort$presetImportField.setEditable(showPresetImportPopup);
         }
-        if (chestsort$presetImportConfirmButton != null) chestsort$presetImportConfirmButton.visible = showPresetImportPopup;
-        if (chestsort$presetImportCancelButton != null) chestsort$presetImportCancelButton.visible = showPresetImportPopup;
+        if (chestsort$presetImportConfirmButton != null) chestsort$presetImportConfirmButton.setVisible(showPresetImportPopup);
+        if (chestsort$presetImportCancelButton != null) chestsort$presetImportCancelButton.setVisible(showPresetImportPopup);
 
         boolean showPresetExportPopup = isTarget && chestsort$presetExportPopupOpen && !chestsort$filterMode && hasRightPanel;
         if (chestsort$presetExportField != null) {
-            chestsort$presetExportField.visible = showPresetExportPopup;
+            chestsort$presetExportField.setVisible(showPresetExportPopup);
             chestsort$presetExportField.setEditable(false);
         }
-        if (chestsort$presetExportCloseButton != null) chestsort$presetExportCloseButton.visible = showPresetExportPopup;
+        if (chestsort$presetExportCloseButton != null) chestsort$presetExportCloseButton.setVisible(showPresetExportPopup);
     }
 
     @Unique
@@ -1588,12 +1592,11 @@ public abstract class HandledScreenMixin {
             return;
         }
 
-        int button = click.button();
         double mouseX = click.x();
         double mouseY = click.y();
 
         boolean showMainButtons = !chestsort$filterMode && !chestsort$importPopupOpen && !chestsort$exportPopupOpen && !chestsort$presetImportPopupOpen && !chestsort$presetExportPopupOpen;
-        if (showMainButtons && chestsort$lockSlotsMode && button == 0) {
+        if (showMainButtons && chestsort$lockSlotsMode && click.isLeftMouse()) {
             Integer idx = chestsort$hoveredPlayerInventoryIndex((int) mouseX, (int) mouseY);
             if (idx != null) {
                 ClientLockedSlotsState.toggleLocal(idx);
@@ -1608,7 +1611,7 @@ public abstract class HandledScreenMixin {
             return;
         }
 
-        if (button != 0) {
+        if (!click.isLeftMouse()) {
             return;
         }
 
@@ -1891,14 +1894,13 @@ public abstract class HandledScreenMixin {
         }
     }
 
-    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    @SuppressWarnings("unused")
-    private void chestsort$mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (!chestsort$isTargetContainer() || !chestsort$filterMode) {
-            return;
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
         }
         if (verticalAmount == 0.0) {
-            return;
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
         }
 
         chestsort$updateLayout();
@@ -1934,9 +1936,9 @@ public abstract class HandledScreenMixin {
 
         if (handled) {
             chestsort$clampScroll();
-            cir.setReturnValue(true);
-            cir.cancel();
+            return true;
         }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
@@ -1949,7 +1951,7 @@ public abstract class HandledScreenMixin {
         if (chestsort$importPopupOpen && !chestsort$filterMode) {
             Minecraft client = Minecraft.getInstance();
 
-            boolean importFocused = chestsort$importField != null && chestsort$importField.visible && chestsort$importField.isFocused();
+            boolean importFocused = chestsort$importField != null && chestsort$importField.isVisible() && chestsort$importField.isFocused();
             if (importFocused) {
                 if (chestsort$importField.keyPressed(keyInput)) {
                     cir.setReturnValue(true);
@@ -1972,7 +1974,7 @@ public abstract class HandledScreenMixin {
             }
 
             // Enter to import (even if field not focused).
-            if (keyInput.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyInput.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            if (keyInput.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || keyInput.key() == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
                 chestsort$tryImportFromPopup();
                 cir.setReturnValue(true);
                 cir.cancel();
@@ -1985,7 +1987,7 @@ public abstract class HandledScreenMixin {
         if (chestsort$exportPopupOpen && !chestsort$filterMode) {
             Minecraft client = Minecraft.getInstance();
 
-            boolean exportFocused = chestsort$exportField != null && chestsort$exportField.visible && chestsort$exportField.isFocused();
+            boolean exportFocused = chestsort$exportField != null && chestsort$exportField.isVisible() && chestsort$exportField.isFocused();
             if (exportFocused) {
                 if (chestsort$exportField.keyPressed(keyInput)) {
                     cir.setReturnValue(true);
@@ -2013,7 +2015,7 @@ public abstract class HandledScreenMixin {
         if (chestsort$presetImportPopupOpen && !chestsort$filterMode) {
             Minecraft client = Minecraft.getInstance();
 
-            boolean focused = chestsort$presetImportField != null && chestsort$presetImportField.visible && chestsort$presetImportField.isFocused();
+            boolean focused = chestsort$presetImportField != null && chestsort$presetImportField.isVisible() && chestsort$presetImportField.isFocused();
             if (focused) {
                 if (chestsort$presetImportField.keyPressed(keyInput)) {
                     cir.setReturnValue(true);
@@ -2034,7 +2036,7 @@ public abstract class HandledScreenMixin {
                 return;
             }
 
-            if (keyInput.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyInput.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            if (keyInput.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || keyInput.key() == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
                 chestsort$tryImportPresetFromPopup();
                 cir.setReturnValue(true);
                 cir.cancel();
@@ -2047,7 +2049,7 @@ public abstract class HandledScreenMixin {
         if (chestsort$presetExportPopupOpen && !chestsort$filterMode) {
             Minecraft client = Minecraft.getInstance();
 
-            boolean focused = chestsort$presetExportField != null && chestsort$presetExportField.visible && chestsort$presetExportField.isFocused();
+            boolean focused = chestsort$presetExportField != null && chestsort$presetExportField.isVisible() && chestsort$presetExportField.isFocused();
             if (focused) {
                 if (chestsort$presetExportField.keyPressed(keyInput)) {
                     cir.setReturnValue(true);
@@ -2077,7 +2079,7 @@ public abstract class HandledScreenMixin {
 
         Minecraft client = Minecraft.getInstance();
 
-        boolean searchFocused = chestsort$searchField != null && chestsort$searchField.visible && chestsort$searchField.isFocused();
+        boolean searchFocused = chestsort$searchField != null && chestsort$searchField.isVisible() && chestsort$searchField.isFocused();
 
         // When typing in the search box, do not let close keybinds fire.
         // (This prevents cases like rebinding "back" to a letter from closing the UI while typing.)
@@ -2209,7 +2211,7 @@ public abstract class HandledScreenMixin {
 
     @Inject(method = "extractRenderState", at = @At("HEAD"))
     @SuppressWarnings("unused")
-    private void chestsort$renderPanels(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void chestsort$renderPanels(GuiGraphicsExtractor context, CallbackInfo ci) {
         chestsort$applyVisibility();
 
         if (!chestsort$findIndexRecorded && chestsort$isTargetContainer()) {
@@ -2269,7 +2271,7 @@ public abstract class HandledScreenMixin {
 
             // Left-side notification bar (sort/autosort/undo results)
             if (!chestsort$filterMode && ClientSortNotificationState.isActiveForCurrentContainer()) {
-                chestsort$renderSortNotification(context, mouseX, mouseY);
+                chestsort$renderSortNotification(context, context.mouseX(), context.mouseY());
             }
 
             if (chestsort$importPopupOpen && !chestsort$filterMode) {
@@ -2693,7 +2695,7 @@ public abstract class HandledScreenMixin {
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     @SuppressWarnings("unused")
-    private void chestsort$renderHighlight(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void chestsort$renderHighlight(GuiGraphicsExtractor context, CallbackInfo ci) {
         if (!ClientHighlightState.shouldHighlight()) {
             return;
         }
@@ -2740,7 +2742,7 @@ public abstract class HandledScreenMixin {
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     @SuppressWarnings("unused")
-    private void chestsort$renderLockedSlots(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void chestsort$renderLockedSlots(GuiGraphicsExtractor context, CallbackInfo ci) {
         if (!chestsort$isTargetContainer()) return;
 
         var client = Minecraft.getInstance();

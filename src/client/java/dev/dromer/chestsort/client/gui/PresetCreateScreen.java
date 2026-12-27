@@ -145,11 +145,11 @@ public final class PresetCreateScreen extends Screen {
             return true;
         }
 
-        if (event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+        if (event.isEscape()) {
             this.onClose();
             return true;
         }
-        if (event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+        if (event.isConfirmation()) {
             tryCreate();
             return true;
         }
@@ -158,7 +158,7 @@ public final class PresetCreateScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
         context.fill(0, 0, this.width, this.height, 0xAA000000);
 
         int boxW = Math.min(360, Math.max(200, this.width - 40));
@@ -175,6 +175,6 @@ public final class PresetCreateScreen extends Screen {
             context.text(this.font, Component.literal(this.error).withStyle(ChatFormatting.RED), x, y + 74, 0xFFFFFFFF);
         }
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
     }
 }

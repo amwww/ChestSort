@@ -206,7 +206,7 @@ public final class PresetTransferScreen extends Screen {
     public boolean keyPressed(@NonNull KeyEvent keyEvent) {
         Minecraft client = Minecraft.getInstance();
 
-        boolean focused = this.field != null && this.field.visible && this.field.isFocused();
+        boolean focused = this.field != null && this.field.isVisible() && this.field.isFocused();
         if (focused && this.field.keyPressed(keyEvent)) {
             return true;
         }
@@ -216,7 +216,7 @@ public final class PresetTransferScreen extends Screen {
             return true;
         }
 
-        if (this.mode == Mode.IMPORT && (keyEvent.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyEvent.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+        if (this.mode == Mode.IMPORT && keyEvent.isConfirmation()) {
             tryImport();
             return true;
         }
@@ -225,7 +225,7 @@ public final class PresetTransferScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
         // Avoid Screen.renderBackground(), which applies the GUI blur effect.
         // In newer Minecraft versions, blur can only be applied once per frame.
         context.fill(0, 0, this.width, this.height, 0xAA000000);
@@ -254,7 +254,7 @@ public final class PresetTransferScreen extends Screen {
             context.text(this.font, Component.literal(this.error).withStyle(ChatFormatting.RED), x, y + 80, 0xFFFFFFFF);
         }
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
     }
 
     @Override

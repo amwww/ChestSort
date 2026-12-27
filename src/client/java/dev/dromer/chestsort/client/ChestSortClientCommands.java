@@ -10,7 +10,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 
@@ -22,8 +21,9 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.item.ItemArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -53,27 +53,27 @@ public final class ChestSortClientCommands {
             .then(ClientCommands.literal("help")
                 .executes(ctx -> help(ctx.getSource())))
             .then(ClientCommands.literal("autosort")
-                .then(ClientCommands.argument("mode", StringArgumentType.word())
+                .then(ClientCommands.argument("mode", StringArgument.word())
                     .suggests((ctx, builder) -> {
                         builder.suggest(ClientFilterSettings.AUTOSORT_NEVER);
                         builder.suggest(ClientFilterSettings.AUTOSORT_SELECTED);
                         builder.suggest(ClientFilterSettings.AUTOSORT_ALWAYS);
                         return builder.buildFuture();
                     })
-                    .executes(ctx -> autosortMode(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))))
+                    .executes(ctx -> autosortMode(ctx.getSource(), StringArgument.getString(ctx, "mode")))))
             .then(ClientCommands.literal("highlights")
                 .then(ClientCommands.literal("dismiss")
                     .executes(ctx -> highlightsDismiss(ctx.getSource())))
-                .then(ClientCommands.argument("mode", StringArgumentType.word())
+                .then(ClientCommands.argument("mode", StringArgument.word())
                     .suggests((ctx, builder) -> {
                         builder.suggest(ClientFilterSettings.HIGHLIGHTS_ON);
                         builder.suggest(ClientFilterSettings.HIGHLIGHTS_OFF);
                         builder.suggest(ClientFilterSettings.HIGHLIGHTS_UNTIL_OPENED);
                         return builder.buildFuture();
                     })
-                    .executes(ctx -> highlightsMode(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))))
+                    .executes(ctx -> highlightsMode(ctx.getSource(), StringArgument.getString(ctx, "mode")))))
             .then(ClientCommands.literal("tags")
-                .then(ClientCommands.argument("item", ItemArgument.item(registryAccess))
+                .then(ClientCommands.argument("item", ItemArgument.item())
                     .executes(ctx -> tags(ctx.getSource(), ItemArgument.getItem(ctx, "item").item().value()))))
             .then(ClientCommands.literal("blacklist")
                 .then(ClientCommands.literal("list")
@@ -82,7 +82,7 @@ public final class ChestSortClientCommands {
                     .executes(ctx -> blacklistClear(ctx.getSource())))
                 .then(ClientCommands.literal("mode")
                     .executes(ctx -> blacklistMode(ctx.getSource(), ""))
-                    .then(ClientCommands.argument("mode", StringArgumentType.word())
+                    .then(ClientCommands.argument("mode", StringArgument.word())
                         .suggests((ctx, builder) -> {
                             builder.suggest("preventSort");
                             builder.suggest("strictPreventSort");
@@ -90,14 +90,14 @@ public final class ChestSortClientCommands {
                             builder.suggest("strictPreventEntry");
                             return builder.buildFuture();
                         })
-                        .executes(ctx -> blacklistMode(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))))
+                        .executes(ctx -> blacklistMode(ctx.getSource(), StringArgument.getString(ctx, "mode")))))
                 .then(ClientCommands.literal("add")
-                    .then(ClientCommands.argument("item", ItemArgument.item(registryAccess))
+                    .then(ClientCommands.argument("item", ItemArgument.item())
                         .executes(ctx -> blacklistAdd(ctx.getSource(), ItemArgument.getItem(ctx, "item").item().value()))))
                 .then(ClientCommands.literal("addPreset")
-                    .then(ClientCommands.argument("name", StringArgumentType.string())
+                    .then(ClientCommands.argument("name", StringArgument.string())
                         .suggests(ChestSortClientCommands::suggestPresetName)
-                        .then(ClientCommands.argument("mode", StringArgumentType.word())
+                        .then(ClientCommands.argument("mode", StringArgument.word())
                             .suggests((ctx, builder) -> {
                                 builder.suggest("blacklist");
                                 builder.suggest("whitelist");
@@ -106,49 +106,49 @@ public final class ChestSortClientCommands {
                             })
                             .executes(ctx -> blacklistAddPreset(
                                 ctx.getSource(),
-                                StringArgumentType.getString(ctx, "name"),
-                                StringArgumentType.getString(ctx, "mode")
+                                StringArgument.getString(ctx, "name"),
+                                StringArgument.getString(ctx, "mode")
                             )))))
                 .then(ClientCommands.literal("remove")
-                    .then(ClientCommands.argument("item", ItemArgument.item(registryAccess))
+                    .then(ClientCommands.argument("item", ItemArgument.item())
                         .executes(ctx -> blacklistRemove(ctx.getSource(), ItemArgument.getItem(ctx, "item").item().value()))))
             )
             .then(ClientCommands.literal("scan")
                 .executes(ctx -> scan(ctx.getSource())))
             .then(ClientCommands.literal("find")
-                .then(ClientCommands.argument("item", ItemArgument.item(registryAccess))
+                .then(ClientCommands.argument("item", ItemArgument.item())
                     .executes(ctx -> find(ctx.getSource(), ItemArgument.getItem(ctx, "item").item().value()))))
             .then(ClientCommands.literal("presets")
                 .then(ClientCommands.literal("list")
                     .executes(ctx -> presetsList(ctx.getSource())))
                 .then(ClientCommands.literal("add")
-                    .then(ClientCommands.argument("name", StringArgumentType.string())
-                        .executes(ctx -> presetsAdd(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                    .then(ClientCommands.argument("name", StringArgument.string())
+                        .executes(ctx -> presetsAdd(ctx.getSource(), StringArgument.getString(ctx, "name")))))
                 .then(ClientCommands.literal("create")
                     .executes(ctx -> presetsCreate(ctx.getSource())))
                 .then(ClientCommands.literal("duplicate")
-                    .then(ClientCommands.argument("name", StringArgumentType.string())
+                    .then(ClientCommands.argument("name", StringArgument.string())
                         .suggests(ChestSortClientCommands::suggestPresetName)
-                        .executes(ctx -> presetsDuplicate(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                        .executes(ctx -> presetsDuplicate(ctx.getSource(), StringArgument.getString(ctx, "name")))))
                 .then(ClientCommands.literal("remove")
-                    .then(ClientCommands.argument("name", StringArgumentType.string())
+                    .then(ClientCommands.argument("name", StringArgument.string())
                         .suggests(ChestSortClientCommands::suggestPresetName)
-                        .executes(ctx -> presetsRemove(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                        .executes(ctx -> presetsRemove(ctx.getSource(), StringArgument.getString(ctx, "name")))))
                 .then(ClientCommands.literal("rename")
-                    .then(ClientCommands.argument("old", StringArgumentType.string())
+                    .then(ClientCommands.argument("old", StringArgument.string())
                         .suggests(ChestSortClientCommands::suggestPresetName)
-                        .then(ClientCommands.argument("new", StringArgumentType.string())
-                            .executes(ctx -> presetsRename(ctx.getSource(), StringArgumentType.getString(ctx, "old"), StringArgumentType.getString(ctx, "new"))))))
+                        .then(ClientCommands.argument("new", StringArgument.string())
+                            .executes(ctx -> presetsRename(ctx.getSource(), StringArgument.getString(ctx, "old"), StringArgument.getString(ctx, "new"))))))
                 .then(ClientCommands.literal("edit")
-                    .then(ClientCommands.argument("name", StringArgumentType.string())
+                    .then(ClientCommands.argument("name", StringArgument.string())
                         .suggests(ChestSortClientCommands::suggestPresetName)
-                        .executes(ctx -> presetsEdit(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                        .executes(ctx -> presetsEdit(ctx.getSource(), StringArgument.getString(ctx, "name")))))
                 .then(ClientCommands.literal("import")
                     .executes(ctx -> presetsImport(ctx.getSource())))
                 .then(ClientCommands.literal("export")
-                    .then(ClientCommands.argument("name", StringArgumentType.string())
+                    .then(ClientCommands.argument("name", StringArgument.string())
                         .suggests(ChestSortClientCommands::suggestPresetName)
-                        .executes(ctx -> presetsExport(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
+                        .executes(ctx -> presetsExport(ctx.getSource(), StringArgument.getString(ctx, "name")))))
                 .then(ClientCommands.literal("exportSelect")
                     .executes(ctx -> presetsExportSelect(ctx.getSource())))
                 .then(ClientCommands.literal("exportAll")
@@ -166,13 +166,13 @@ public final class ChestSortClientCommands {
                 .then(ClientCommands.literal("paste")
                     .executes(ctx -> wandPaste(ctx.getSource())))
                 .then(ClientCommands.literal("autosort")
-                    .then(ClientCommands.argument("mode", StringArgumentType.word())
+                    .then(ClientCommands.argument("mode", StringArgument.word())
                         .suggests((ctx, builder) -> {
                             builder.suggest("on");
                             builder.suggest("off");
                             return builder.buildFuture();
                         })
-                        .executes(ctx -> wandAutosort(ctx.getSource(), StringArgumentType.getString(ctx, "mode")))))
+                        .executes(ctx -> wandAutosort(ctx.getSource(), StringArgument.getString(ctx, "mode")))))
                 .then(ClientCommands.literal("clear")
                     .executes(ctx -> wandClear(ctx.getSource())))
                 .then(ClientCommands.literal("merge")
@@ -184,7 +184,7 @@ public final class ChestSortClientCommands {
     // ---- Suggestion helpers ----
 
     private static CompletableFuture<Suggestions> suggestPresetName(com.mojang.brigadier.context.CommandContext<FabricClientCommandSource> ctx, SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggest(ClientPresetRegistry.namesSorted(), builder);
+        return SuggestionContext.suggest(ClientPresetRegistry.namesSorted(), builder);
     }
 
     // ---- box scan (client-side equivalent of WandSelectionUtil) ----
